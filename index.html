@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣兒童生長曲線計算器 | Chen &amp; Chang 2010 參考標準</title>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- html2pdf.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            tealmed: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+            },
+            warmbg: '#f7f8f6',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f7f8f6;
+      color: #1e293b;
+      font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 380px;
+    }
+    @media (min-width: 768px) {
+      .chart-wrapper {
+        height: 440px;
+      }
+    }
+    /* Print Friendly Styles */
+    @media print {
+      header button, #toastContainer, .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      section, article {
+        break-inside: avoid;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <!-- Growth Chart Icon SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 19h18M5 15l4-4 4 3 6-8" />
+            <circle cx="19" cy="6" r="1.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">台灣兒童生長曲線計算器</h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-800 border border-teal-200/80">
+              鄭煒達診所｜過敏氣喘免疫專科 鄭堪弘醫師
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">採用衛福部國健署新版標準（Chen &amp; Chang 2010，0–18 歲）</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button id="btnExportPDF" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition cursor-pointer disabled:opacity-60 disabled:cursor-wait">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span id="btnExportPDFText">匯出 PDF 報告</span>
+        </button>
+        <button id="btnPrintPage" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white text-slate-700 hover:bg-slate-50 border border-slate-200 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          友善列印
+        </button>
+        <button id="btnLoadSample" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200/80 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          載入範例資料
+        </button>
+        <button id="btnResetForm" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+          清除重設
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Grid: Input Panel (Left) + Results & Alerts (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Input Form -->
+      <section class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-teal-500 inline-block"></span>
+            輸入孩子資料
+          </h2>
+          <span id="ageDisplayBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 border border-teal-100">
+            請輸入出生日期
+          </span>
+        </div>
+
+        <!-- 1. 基本資料 -->
+        <div class="space-y-3.5">
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">1. 基本資料</label>
+
+          <!-- Child Name (Optional for PDF) -->
+          <div>
+            <label for="childName" class="block text-xs font-medium text-slate-600 mb-1">孩子姓名／暱稱 <span class="text-slate-400 font-normal">（選填，將顯示於 PDF 報告）</span></label>
+            <input type="text" id="childName" maxlength="20" placeholder="未填寫將顯示為「寶貝」"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+          </div>
+
+          <!-- Gender Toggle -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btnGenderBoy" data-gender="boy"
+              class="gender-btn flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 font-semibold text-sm transition cursor-pointer border-sky-500 bg-sky-50 text-sky-700">
+              <span class="text-base">👦</span> 男生
+            </button>
+            <button type="button" id="btnGenderGirl" data-gender="girl"
+              class="gender-btn flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 font-semibold text-sm transition cursor-pointer border-slate-200 bg-white text-slate-500 hover:bg-slate-50">
+              <span class="text-base">👧</span> 女生
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="birthDate" class="block text-xs font-medium text-slate-600 mb-1">出生日期 <span class="text-rose-500">*</span></label>
+              <input type="date" id="birthDate"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+            </div>
+            <div>
+              <label for="measureDate" class="block text-xs font-medium text-slate-600 mb-1">本次測量日期</label>
+              <input type="date" id="measureDate"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 本次測量數值 -->
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">2. 本次測量數值</label>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="heightInput" class="block text-xs font-medium text-slate-600 mb-1">身高 (cm) <span class="text-rose-500">*</span></label>
+              <input type="number" id="heightInput" step="0.1" min="30" max="220" placeholder="例如 110.5"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+            </div>
+            <div>
+              <label for="weightInput" class="block text-xs font-medium text-slate-600 mb-1">體重 (kg) <span class="text-rose-500">*</span></label>
+              <input type="number" id="weightInput" step="0.1" min="1" max="150" placeholder="例如 18.2"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 父母身高 -->
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">3. 父母身高（遺傳目標估算）</label>
+            <span class="text-[11px] text-slate-400">選填</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="fatherHeight" class="block text-xs font-medium text-slate-600 mb-1">父親身高 (cm)</label>
+              <input type="number" id="fatherHeight" step="0.1" min="130" max="220" placeholder="例如 175"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+            </div>
+            <div>
+              <label for="motherHeight" class="block text-xs font-medium text-slate-600 mb-1">母親身高 (cm)</label>
+              <input type="number" id="motherHeight" step="0.1" min="120" max="210" placeholder="例如 162"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 前次測量紀錄 -->
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider">4. 前次測量（計算生長速度）</label>
+            <span class="text-[11px] text-slate-400">建議間隔 ≥ 6 個月</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="prevDate" class="block text-xs font-medium text-slate-600 mb-1">前次測量日期</label>
+              <input type="date" id="prevDate"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+            </div>
+            <div>
+              <label for="prevHeight" class="block text-xs font-medium text-slate-600 mb-1">前次身高 (cm)</label>
+              <input type="number" id="prevHeight" step="0.1" min="30" max="220" placeholder="例如 104.5"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500 transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 青春期早熟快速檢核 -->
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">5. 青春期早熟快速檢核</label>
+          <label for="precociousCheck"
+            class="flex items-start gap-3 p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 cursor-pointer hover:bg-amber-50 transition">
+            <input type="checkbox" id="precociousCheck"
+              class="mt-0.5 w-4 h-4 rounded border-amber-400 text-rose-600 focus:ring-rose-500 cursor-pointer" />
+            <span id="precociousLabel" class="text-xs sm:text-sm text-amber-900 leading-relaxed font-medium">
+              男生 9 歲前是否已出現睪丸變大或其他第二性徵？
+            </span>
+          </label>
+        </div>
+
+        <!-- Save to History Action -->
+        <div class="pt-2 flex flex-wrap gap-2">
+          <button id="btnAddHistory" type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            加入歷史紀錄清單
+          </button>
+        </div>
+
+        <!-- History List -->
+        <div class="pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">歷史測量紀錄（將同步繪製於曲線）</h3>
+            <button id="btnClearHistory" type="button" class="text-xs text-slate-400 hover:text-rose-500 transition cursor-pointer hidden">
+              清空全部
+            </button>
+          </div>
+          <div id="historyList" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <p class="text-xs text-slate-400 text-center py-3 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              尚無儲存的歷史紀錄，點擊上方按鈕即可加入
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Results, Target Height & Smart Alerts -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- Empty State Prompt -->
+        <div id="emptyResultState" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-8 text-center space-y-3">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-800">輸入孩子資料，立即查看生長評估</h3>
+          <p class="text-sm text-slate-500 max-w-md mx-auto">
+            請在左側填入出生日期、身高與體重，系統將即時計算 PR 百分位、預估成人身高、生長速度與長高警訊。您也可以點擊右上角「載入範例資料」搶先體驗。
+          </p>
+        </div>
+
+        <!-- Calculated Results Container -->
+        <div id="resultsContainer" class="space-y-5 hidden">
+
+          <!-- 3 KPI Cards: Height, Weight, BMI -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- Height Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">身高百分位</span>
+                <span id="heightStatusPill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">正常範圍</span>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="resHeightPR" class="text-3xl font-bold text-slate-800">--</span>
+                <span class="text-xs font-medium text-slate-400">PR</span>
+              </div>
+              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span id="resHeightVal">-- cm</span>
+                <span id="resPredAdult" class="font-medium text-teal-700">預估成人 -- cm</span>
+              </div>
+            </div>
+
+            <!-- Weight Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">體重百分位</span>
+                <span id="weightStatusPill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">正常範圍</span>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="resWeightPR" class="text-3xl font-bold text-slate-800">--</span>
+                <span class="text-xs font-medium text-slate-400">PR</span>
+              </div>
+              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span id="resWeightVal">-- kg</span>
+                <span id="resWeightZone" class="text-slate-400">--</span>
+              </div>
+            </div>
+
+            <!-- BMI Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">BMI 百分位</span>
+                <span id="bmiStatusPill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">正常</span>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="resBmiPR" class="text-3xl font-bold text-slate-800">--</span>
+                <span class="text-xs font-medium text-slate-400">PR</span>
+              </div>
+              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span id="resBmiVal">BMI --</span>
+                <span class="text-slate-400">kg/m²</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Smart Alert Engine Card -->
+          <div id="alertEngineCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div id="alertOverallIcon" class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 id="alertOverallTitle" class="text-base font-bold text-slate-800">目前生長穩定</h3>
+                  <p id="alertOverallSub" class="text-xs text-slate-500">各項指標皆在一般參考範圍內，請持續定期追蹤</p>
+                </div>
+              </div>
+              <span id="velocityBadge" class="hidden text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0">
+                年成長 -- cm/年
+              </span>
+            </div>
+
+            <!-- Alert List -->
+            <div id="alertItemsList" class="space-y-2 pt-1"></div>
+          </div>
+
+          <!-- Target Height (Genetic Potential) Card -->
+          <div id="targetHeightCard" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                  <span class="w-2 h-4 rounded-full bg-indigo-500 inline-block"></span>
+                  父母遺傳目標身高推算（Target Height）
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">比較孩子「依目前 PR 預估之成人身高」與「遺傳目標範圍」</p>
+              </div>
+              <div id="targetHeightCenterBadge" class="text-sm font-bold text-indigo-700 bg-indigo-50 px-3 py-1 rounded-xl border border-indigo-100">
+                請輸入父母身高
+              </div>
+            </div>
+
+            <div id="targetHeightContent" class="hidden space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-500 mb-1">遺傳目標中心值</div>
+                  <div id="thCenterVal" class="text-base font-bold text-slate-800">-- cm</div>
+                </div>
+                <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-100">
+                  <div class="text-teal-700 font-medium mb-1">本站提早提醒範圍（±6.5 cm）</div>
+                  <div id="thStrictRange" class="text-base font-bold text-teal-800">-- ~ -- cm</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="text-slate-500 mb-1">文獻合理範圍（Tanner ±8.5 cm）</div>
+                  <div id="thTannerRange" class="text-base font-bold text-slate-700">-- ~ -- cm</div>
+                </div>
+              </div>
+
+              <!-- Visual Range Bar -->
+              <div class="pt-4 pb-2 px-1">
+                <div class="relative h-8 flex items-center">
+                  <!-- Base Track (Tanner ±8.5 cm) -->
+                  <div class="w-full h-2.5 bg-slate-200 rounded-full relative overflow-visible">
+                    <!-- Strict Range (±6.5 cm) -->
+                    <div id="thStrictBar" class="absolute top-0 h-2.5 bg-teal-400/70 rounded-full" style="left: 11.76%; width: 76.47%;"></div>
+                    <!-- Center Marker -->
+                    <div class="absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 w-0.5 h-5 bg-indigo-600"></div>
+                    <!-- Child Predicted Adult Height Marker -->
+                    <div id="thChildMarker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-300 z-10" style="left: 50%;">
+                      <div class="w-4 h-4 rounded-full bg-rose-500 border-2 border-white shadow-md"></div>
+                      <div id="thChildLabel" class="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-white shadow">
+                        預估 -- cm
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                  <span id="thAxisMin">-8.5 cm</span>
+                  <span class="text-teal-600 font-medium">±6.5 cm 提醒範圍</span>
+                  <span id="thAxisMax">+8.5 cm</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+
+    <!-- Interactive Growth Chart Section -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-teal-500 inline-block"></span>
+            互動式台灣兒童生長曲線圖
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">含 3rd、15th、50th、85th、97th 五條參考線；滑鼠移至點位可檢視詳細數值</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Chart Metric Tabs -->
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+            <button type="button" data-metric="height"
+              class="metric-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-teal-700 shadow-sm">
+              身高曲線 (cm)
+            </button>
+            <button type="button" data-metric="weight"
+              class="metric-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-800">
+              體重曲線 (kg)
+            </button>
+            <button type="button" data-metric="bmi"
+              class="metric-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-800">
+              BMI 曲線 (kg/m²)
+            </button>
+          </div>
+
+          <!-- Age Range Selector -->
+          <select id="ageRangeSelect"
+            class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/40 cursor-pointer">
+            <option value="auto">自動縮放年齡區間</option>
+            <option value="0-2">0–2 歲嬰兒</option>
+            <option value="0-5">0–5 歲嬰幼兒</option>
+            <option value="2-18">2–18 歲兒童青少年</option>
+            <option value="0-18">0–18 歲全期</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Canvas Wrapper -->
+      <div class="chart-wrapper">
+        <canvas id="growthChart"></canvas>
+      </div>
+
+      <!-- Legend Note -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> 本次測量</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-teal-600 inline-block"></span> 歷史紀錄</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-1.5 bg-indigo-500/80 inline-block rounded"></span> 父母遺傳目標（±6.5 cm，於 18 歲右側標示）</span>
+        </div>
+        <span class="text-[11px] text-slate-400">參考標準：Chen &amp; Chang 2010</span>
+      </div>
+    </section>
+
+    <!-- Educational Knowledge & FAQ Section -->
+    <section class="space-y-4">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-5 rounded-full bg-teal-500 inline-block"></span>
+        <h2 class="text-base sm:text-lg font-bold text-slate-800">家長必讀：生長曲線衛教與常見問題</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- FAQ 1 -->
+        <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-2">
+          <h3 class="text-sm sm:text-base font-bold text-teal-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs font-bold">1</span>
+            百分位（PR 值）是什麼意思？
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            百分位代表孩子在同年齡、同性別族群中的相對位置。舉例來說，身高落在第 50 百分位，代表隨機抽樣 100 位同齡孩子時，約有 50 位比他矮。一般而言，第 3 到第 97 百分位都屬於正常參考區間；真正需要關注的並非一定要落在中間，而是孩子是否「沿著自己的曲線穩定向上成長」。若數值落在第 3 或第 97 百分位（含）以外，或出現明顯偏離原本軌跡的情形，便建議安排醫師進一步評估。
+          </p>
+        </article>
+
+        <!-- FAQ 2 -->
+        <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-2">
+          <h3 class="text-sm sm:text-base font-bold text-teal-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs font-bold">2</span>
+            遺傳目標身高怎麼算？
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            臨床常用父母身高估算孩子的遺傳目標中心值：男生為（父＋母＋13）÷ 2，女生為（父＋母－13）÷ 2。依據 Tanner (1970) 研究，合理遺傳範圍約為中心值上下各 8.5 公分；本工具特別採用較嚴格的「上下各 6.5 公分」作為提早提醒界線，幫助家長及早察覺異常。需注意的是，此公式僅反映遺傳潛力而非保證身高，當父母身高偏極端時誤差會增加，後天的均衡營養、充足睡眠、規律運動與整體健康同樣扮演關鍵角色。
+          </p>
+        </article>
+
+        <!-- FAQ 3 -->
+        <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-2">
+          <h3 class="text-sm sm:text-base font-bold text-teal-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs font-bold">3</span>
+            哪些情況建議請兒科醫師評估？
+          </h3>
+          <ul class="text-xs sm:text-sm text-slate-600 leading-relaxed list-disc pl-5 space-y-1">
+            <li>身高低於第 3（含）或高於第 97（含）百分位。</li>
+            <li>生長速度偏慢：2–4 歲每年少於 5.5 公分；4–6 歲少於 5 公分；6 歲至青春期前，男生少於 4 公分、女生少於 4.5 公分。</li>
+            <li>曲線區間明顯滑落或陡升：2 歲以後往下掉 1 個（含）以上主要區間；2 歲以前往下掉 2 個（含）以上區間；或 5 歲以後至青春期前往上跨 1 個（含）以上區間。</li>
+            <li>BMI 過高（過重或肥胖），或預估成人身高超出父母遺傳目標 ±6.5 公分提醒範圍。</li>
+            <li><strong class="text-rose-600">性早熟徵兆</strong>：女生 8 歲前出現胸部發育、男生 9 歲前出現睪丸變大，請務必盡早帶給兒科內分泌醫師評估，切勿觀望等待。</li>
+          </ul>
+        </article>
+
+        <!-- FAQ 4 -->
+        <article class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-2">
+          <h3 class="text-sm sm:text-base font-bold text-teal-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center text-xs font-bold">4</span>
+            多久量一次比較好？
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            建議嬰幼兒時期每 3 到 4 個月量測一次，滿 2 歲之後則可每半年定期記錄一次身高與體重。每次測量時盡量使用同一套量尺、體重計與一致的站姿或量測方式，以減少誤差。若要計算「年生長速度」，建議至少間隔半年（6 個月）以上的兩次測量數據才具參考價值。單一時間點的數字意義有限，長期累積的曲線趨勢更能準確反映孩子的成長是否穩定。
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer Disclaimer -->
+  <footer class="bg-white border-t border-slate-200/80 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center space-y-2">
+      <div class="inline-flex flex-wrap items-center justify-center gap-2 text-sm font-bold text-teal-800">
+        <span>鄭煒達診所</span>
+        <span class="text-slate-300">|</span>
+        <span>過敏氣喘免疫專科 鄭堪弘醫師</span>
+      </div>
+      <p class="text-xs text-slate-600">
+        臺中市西區公益路214號 ｜ 電話：04-2323-5136
+      </p>
+      <p class="text-xs text-slate-500">
+        本工具參考台灣兒童生長曲線標準（Chen &amp; Chang 2010）設計，僅供健康衛教參考，實際評估請由醫師現場診斷。
+      </p>
+      <p class="text-[11px] text-slate-400">
+        資料儲存於您的瀏覽器本機（localStorage），不會上傳至任何伺服器。
+      </p>
+    </div>
+  </footer>
+
+  <!-- Hidden A4 PDF Report Container (Off-screen for html2pdf.js) -->
+  <div id="pdfReportWrapper" style="position: fixed; left: -9999px; top: 0; width: 794px; background: #ffffff; z-index: -1;">
+    <div id="pdfReportContent" style="width: 794px; padding: 32px 36px; background: #ffffff; color: #1e293b; font-family: 'Noto Sans TC', sans-serif; box-sizing: border-box;">
+      <!-- PDF Header -->
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #0d9488; padding-bottom: 12px; margin-bottom: 18px;">
+        <div>
+          <div style="font-size: 13px; font-weight: 700; color: #0f766e; letter-spacing: 0.5px;">鄭煒達診所 ｜ 過敏氣喘免疫專科 鄭堪弘醫師</div>
+          <div style="font-size: 22px; font-weight: 700; color: #0f172a; margin-top: 2px;">台灣兒童生長發育評估報告</div>
+        </div>
+        <div style="text-align: right; font-size: 11px; color: #64748b;">
+          <div>參考標準：Chen &amp; Chang 2010</div>
+          <div id="pdfReportDate" style="margin-top: 2px; font-weight: 600; color: #334155;">產出日期：--</div>
+        </div>
+      </div>
+
+      <!-- PDF Section 1: Basic Info & Results Table -->
+      <div style="margin-bottom: 16px;">
+        <div style="font-size: 13px; font-weight: 700; color: #0f766e; margin-bottom: 8px; border-left: 4px solid #14b8a6; padding-left: 8px;">一、基本資料與本次量測結果</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+          <tbody>
+            <tr style="background: #f8fafc;">
+              <td style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600; color: #475569; width: 18%;">姓名／暱稱</td>
+              <td id="pdfName" style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 700; color: #0f172a; width: 32%;">寶貝</td>
+              <td style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600; color: #475569; width: 18%;">性別</td>
+              <td id="pdfGender" style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 700; color: #0f172a; width: 32%;">男生</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600; color: #475569;">出生日期</td>
+              <td id="pdfBirthDate" style="border: 1px solid #e2e8f0; padding: 7px 10px;">--</td>
+              <td style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600; color: #475569;">量測日期／年齡</td>
+              <td id="pdfMeasureAge" style="border: 1px solid #e2e8f0; padding: 7px 10px;">--</td>
+            </tr>
+            <tr style="background: #f0fdfa;">
+              <td style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600; color: #0f766e;">身高與百分位</td>
+              <td id="pdfHeight" style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 700;">--</td>
+              <td style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600; color: #0f766e;">18 歲預估成人身高</td>
+              <td id="pdfPredAdult" style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 700; color: #0f766e;">--</td>
+            </tr>
+            <tr>
+              <td style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600; color: #475569;">體重與百分位</td>
+              <td id="pdfWeight" style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600;">--</td>
+              <td style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600; color: #475569;">BMI 與體位判讀</td>
+              <td id="pdfBmi" style="border: 1px solid #e2e8f0; padding: 7px 10px; font-weight: 600;">--</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- PDF Section 2: Target Height -->
+      <div style="margin-bottom: 16px;">
+        <div style="font-size: 13px; font-weight: 700; color: #0f766e; margin-bottom: 8px; border-left: 4px solid #6366f1; padding-left: 8px;">二、父母遺傳目標身高評估</div>
+        <div id="pdfTargetHeightBox" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; font-size: 12px; line-height: 1.6;">
+          未填寫父母身高。
+        </div>
+      </div>
+
+      <!-- PDF Section 3: Alerts & Velocity -->
+      <div style="margin-bottom: 16px;">
+        <div style="font-size: 13px; font-weight: 700; color: #0f766e; margin-bottom: 8px; border-left: 4px solid #f59e0b; padding-left: 8px;">三、生長速度與長高警訊評估摘要</div>
+        <div id="pdfAlertsBox" style="font-size: 12px; line-height: 1.55;"></div>
+      </div>
+
+      <!-- PDF Section 4: Growth Chart Snapshot -->
+      <div style="margin-bottom: 16px;">
+        <div id="pdfChartTitle" style="font-size: 13px; font-weight: 700; color: #0f766e; margin-bottom: 8px; border-left: 4px solid #14b8a6; padding-left: 8px;">四、台灣兒童生長曲線圖</div>
+        <div style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #ffffff; text-align: center;">
+          <img id="pdfChartImg" src="" alt="生長曲線圖" style="max-width: 100%; height: auto; max-height: 280px; object-fit: contain; display: inline-block;" />
+        </div>
+      </div>
+
+      <!-- PDF Section 5: Reminder & Clinic Footer -->
+      <div style="background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 8px; padding: 10px 14px; font-size: 11px; color: #334155; line-height: 1.6; margin-bottom: 12px;">
+        <strong style="color: #0f766e;">衛教小提醒：</strong>建議嬰兒每 3–4 個月、兩歲以後每半年使用同一套工具量測並記錄身高體重；計算生長速度建議至少間隔半年以上。重點在於「沿著自己的曲線穩定成長」，單一次數字意義有限，長期趨勢才看得出生長是否穩定。
+      </div>
+      <div style="border-top: 1px solid #cbd5e1; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #64748b;">
+        <div>
+          <strong style="color: #0f766e;">鄭煒達診所｜過敏氣喘免疫專科 鄭堪弘醫師</strong><br/>
+          臺中市西區公益路214號 ｜ 電話：04-2323-5136
+        </div>
+        <div style="text-align: right;">
+          本報告僅供健康衛教參考，實際評估請由醫師現場診斷。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 台灣兒童生長曲線參考數據（Chen & Chang 2010，0–18 歲）
+       格式：ages (歲) 與對應之 [3rd, 15th, 50th, 85th, 97th] 百分位數值
+       0–5 歲銜接 WHO 標準，5–18 歲採台灣兒童及青少年參考值
+    ========================================================================= */
+    const GROWTH_AGES = [
+      0, 0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5,
+      6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+    ];
+
+    const GROWTH_DATA = {
+      boy: {
+        // 身高 (cm) [p3, p15, p50, p85, p97]
+        height: [
+          [46.3, 47.9, 49.9, 51.8, 53.4], // 0
+          [57.6, 59.4, 61.4, 63.5, 65.3], // 0.25 (3m)
+          [63.6, 65.4, 67.6, 69.8, 71.6], // 0.5 (6m)
+          [67.7, 69.7, 72.0, 74.2, 76.2], // 0.75 (9m)
+          [71.3, 73.3, 75.7, 78.2, 80.2], // 1
+          [77.2, 79.6, 82.3, 85.0, 87.3], // 1.5
+          [81.4, 84.1, 87.1, 90.2, 92.9], // 2
+          [85.5, 88.5, 91.9, 95.3, 98.3], // 2.5
+          [89.1, 92.4, 96.1, 99.8, 103.1], // 3
+          [92.4, 95.9, 99.9, 103.8, 107.3], // 3.5
+          [95.4, 99.1, 103.3, 107.5, 111.2], // 4
+          [98.4, 102.3, 106.7, 111.1, 115.0], // 4.5
+          [101.2, 105.3, 110.0, 114.6, 118.7], // 5
+          [106.8, 111.2, 116.0, 120.8, 125.0], // 6
+          [112.2, 116.8, 121.8, 126.9, 131.5], // 7
+          [117.3, 122.1, 127.4, 132.8, 137.7], // 8
+          [122.1, 127.2, 132.8, 138.6, 143.8], // 9
+          [126.8, 132.2, 138.3, 144.6, 150.2], // 10
+          [131.8, 137.7, 144.3, 151.2, 157.4], // 11
+          [137.8, 144.3, 151.5, 158.8, 165.3], // 12
+          [145.0, 151.8, 159.2, 166.5, 172.8], // 13
+          [152.2, 158.7, 165.6, 172.3, 178.0], // 14
+          [157.3, 163.3, 169.6, 175.8, 181.2], // 15
+          [160.1, 165.7, 171.6, 177.5, 182.7], // 16
+          [161.4, 166.8, 172.5, 178.3, 183.4], // 17
+          [161.9, 167.2, 172.8, 178.6, 183.7], // 18
+        ],
+        // 體重 (kg) [p3, p15, p50, p85, p97]
+        weight: [
+          [2.5, 2.9, 3.3, 3.9, 4.3], // 0
+          [5.1, 5.7, 6.4, 7.2, 7.9], // 0.25
+          [6.4, 7.1, 7.9, 8.9, 9.7], // 0.5
+          [7.2, 8.0, 8.9, 10.0, 10.9], // 0.75
+          [7.8, 8.6, 9.6, 10.8, 11.8], // 1
+          [8.9, 9.8, 10.9, 12.3, 13.5], // 1.5
+          [9.8, 10.8, 12.2, 13.7, 15.1], // 2
+          [10.7, 11.8, 13.3, 15.0, 16.6], // 2.5
+          [11.4, 12.7, 14.3, 16.3, 18.0], // 3
+          [12.2, 13.5, 15.3, 17.5, 19.5], // 3.5
+          [12.9, 14.4, 16.3, 18.7, 20.9], // 4
+          [13.6, 15.2, 17.3, 19.9, 22.4], // 4.5
+          [14.3, 16.0, 18.3, 21.1, 23.8], // 5
+          [15.8, 17.8, 20.6, 24.4, 28.5], // 6
+          [17.5, 19.8, 23.2, 28.2, 33.8], // 7
+          [19.3, 22.0, 26.2, 32.5, 39.6], // 8
+          [21.3, 24.5, 29.5, 37.3, 46.0], // 9
+          [23.5, 27.3, 33.4, 42.6, 52.8], // 10
+          [26.2, 30.8, 38.0, 48.5, 60.0], // 11
+          [29.8, 35.2, 43.4, 55.0, 67.2], // 12
+          [34.5, 40.5, 49.4, 61.5, 74.0], // 13
+          [39.8, 46.0, 55.0, 67.2, 80.0], // 14
+          [44.2, 50.4, 59.3, 71.5, 84.5], // 15
+          [47.2, 53.3, 62.2, 74.5, 87.8], // 16
+          [49.0, 55.2, 64.1, 76.6, 90.2], // 17
+          [50.2, 56.5, 65.5, 78.2, 92.0], // 18
+        ],
+        // BMI (kg/m²) [p3, p15, p50, p85, p97]
+        bmi: [
+          [11.3, 12.2, 13.4, 14.8, 16.1], // 0
+          [14.4, 15.5, 16.9, 18.4, 19.8], // 0.25
+          [14.8, 15.9, 17.3, 18.9, 20.3], // 0.5
+          [14.8, 15.8, 17.2, 18.7, 20.1], // 0.75
+          [14.5, 15.5, 16.8, 18.3, 19.6], // 1
+          [14.0, 14.9, 16.1, 17.5, 18.8], // 1.5
+          [13.8, 14.7, 15.8, 17.2, 18.4], // 2
+          [13.6, 14.5, 15.7, 17.0, 18.3], // 2.5
+          [13.5, 14.4, 15.6, 16.9, 18.2], // 3
+          [13.4, 14.3, 15.5, 16.8, 18.1], // 3.5
+          [13.3, 14.2, 15.4, 16.8, 18.1], // 4
+          [13.2, 14.1, 15.3, 16.7, 18.1], // 4.5
+          [13.1, 14.0, 15.3, 16.8, 18.3], // 5
+          [13.3, 14.3, 15.6, 17.5, 19.8], // 6
+          [13.5, 14.5, 16.0, 18.4, 21.2], // 7
+          [13.8, 14.8, 16.5, 19.3, 22.6], // 8
+          [14.1, 15.2, 17.0, 20.2, 23.9], // 9
+          [14.5, 15.6, 17.6, 21.1, 25.1], // 10
+          [14.9, 16.1, 18.3, 22.0, 26.2], // 11
+          [15.4, 16.7, 19.0, 22.8, 27.1], // 12
+          [15.9, 17.3, 19.6, 23.5, 27.8], // 13
+          [16.5, 17.9, 20.2, 24.0, 28.3], // 14
+          [17.0, 18.4, 20.7, 24.5, 28.8], // 15
+          [17.4, 18.8, 21.1, 24.9, 29.2], // 16
+          [17.7, 19.1, 21.5, 25.2, 29.5], // 17
+          [18.0, 19.4, 21.8, 25.5, 29.8], // 18
+        ],
+      },
+      girl: {
+        // 身高 (cm) [p3, p15, p50, p85, p97]
+        height: [
+          [45.6, 47.2, 49.1, 51.1, 52.7], // 0
+          [55.8, 57.7, 59.8, 61.9, 63.8], // 0.25
+          [61.5, 63.5, 65.7, 68.0, 70.0], // 0.5
+          [65.6, 67.7, 70.1, 72.6, 74.7], // 0.75
+          [69.2, 71.4, 74.0, 76.6, 78.9], // 1
+          [75.2, 77.8, 80.7, 83.6, 86.2], // 1.5
+          [79.7, 82.5, 85.7, 88.9, 91.7], // 2
+          [84.0, 87.1, 90.7, 94.2, 97.3], // 2.5
+          [87.9, 91.2, 95.1, 98.9, 102.2], // 3
+          [91.4, 95.0, 99.0, 103.1, 106.7], // 3.5
+          [94.6, 98.4, 102.7, 107.0, 110.8], // 4
+          [97.6, 101.6, 106.2, 110.7, 114.7], // 4.5
+          [100.5, 104.7, 109.4, 114.2, 118.4], // 5
+          [106.0, 110.4, 115.2, 120.1, 124.5], // 6
+          [111.2, 115.8, 120.9, 126.1, 130.8], // 7
+          [116.2, 121.1, 126.6, 132.2, 137.2], // 8
+          [121.3, 126.6, 132.5, 138.6, 144.0], // 9
+          [126.8, 132.6, 139.0, 145.6, 151.4], // 10
+          [133.2, 139.2, 145.8, 152.5, 158.4], // 11
+          [139.6, 145.4, 151.7, 158.0, 163.6], // 12
+          [144.5, 150.0, 155.8, 161.7, 167.0], // 13
+          [147.3, 152.6, 158.1, 163.7, 168.8], // 14
+          [148.6, 153.8, 159.2, 164.7, 169.7], // 15
+          [149.2, 154.3, 159.7, 165.1, 170.1], // 16
+          [149.5, 154.6, 160.0, 165.4, 170.4], // 17
+          [149.7, 154.8, 160.2, 165.6, 170.6], // 18
+        ],
+        // 體重 (kg) [p3, p15, p50, p85, p97]
+        weight: [
+          [2.4, 2.8, 3.2, 3.7, 4.2], // 0
+          [4.6, 5.2, 5.8, 6.6, 7.4], // 0.25
+          [5.8, 6.4, 7.3, 8.3, 9.2], // 0.5
+          [6.6, 7.3, 8.2, 9.3, 10.4], // 0.75
+          [7.1, 7.9, 8.9, 10.2, 11.3], // 1
+          [8.2, 9.1, 10.2, 11.6, 13.0], // 1.5
+          [9.2, 10.2, 11.5, 13.1, 14.6], // 2
+          [10.1, 11.2, 12.7, 14.5, 16.2], // 2.5
+          [11.0, 12.2, 13.9, 15.9, 17.8], // 3
+          [11.8, 13.1, 15.0, 17.2, 19.4], // 3.5
+          [12.5, 14.0, 16.1, 18.6, 21.1], // 4
+          [13.2, 14.9, 17.2, 20.0, 22.8], // 4.5
+          [14.0, 15.8, 18.2, 21.3, 24.4], // 5
+          [15.4, 17.4, 20.2, 24.0, 28.0], // 6
+          [16.9, 19.2, 22.5, 27.2, 32.5], // 7
+          [18.6, 21.3, 25.3, 31.0, 37.8], // 8
+          [20.6, 23.8, 28.7, 35.6, 43.8], // 9
+          [23.2, 27.0, 32.8, 41.0, 50.2], // 10
+          [26.6, 31.0, 37.6, 46.8, 56.8], // 11
+          [30.5, 35.4, 42.4, 52.0, 62.5], // 12
+          [34.2, 39.2, 46.2, 55.8, 66.5], // 13
+          [36.8, 41.8, 48.8, 58.2, 69.0], // 14
+          [38.5, 43.4, 50.3, 59.6, 70.5], // 15
+          [39.5, 44.3, 51.2, 60.5, 71.5], // 16
+          [40.2, 45.0, 51.8, 61.2, 72.2], // 17
+          [40.6, 45.4, 52.2, 61.6, 72.8], // 18
+        ],
+        // BMI (kg/m²) [p3, p15, p50, p85, p97]
+        bmi: [
+          [11.1, 12.1, 13.3, 14.7, 15.9], // 0
+          [13.8, 14.9, 16.4, 17.9, 19.4], // 0.25
+          [14.3, 15.4, 16.9, 18.6, 20.1], // 0.5
+          [14.2, 15.3, 16.7, 18.4, 19.9], // 0.75
+          [13.9, 15.0, 16.4, 17.9, 19.4], // 1
+          [13.5, 14.5, 15.8, 17.3, 18.7], // 1.5
+          [13.3, 14.3, 15.5, 17.0, 18.4], // 2
+          [13.2, 14.2, 15.4, 16.9, 18.3], // 2.5
+          [13.1, 14.1, 15.4, 16.9, 18.3], // 3
+          [13.0, 14.0, 15.3, 16.8, 18.3], // 3.5
+          [12.9, 13.9, 15.3, 16.8, 18.4], // 4
+          [12.8, 13.9, 15.2, 16.9, 18.5], // 4.5
+          [12.8, 13.8, 15.2, 16.9, 18.6], // 5
+          [13.0, 14.0, 15.4, 17.3, 19.5], // 6
+          [13.2, 14.2, 15.7, 17.9, 20.5], // 7
+          [13.4, 14.5, 16.1, 18.6, 21.6], // 8
+          [13.7, 14.9, 16.6, 19.4, 22.8], // 9
+          [14.1, 15.4, 17.2, 20.3, 23.9], // 10
+          [14.6, 16.0, 17.9, 21.2, 24.9], // 11
+          [15.2, 16.6, 18.7, 22.0, 25.8], // 12
+          [15.8, 17.3, 19.4, 22.7, 26.5], // 13
+          [16.3, 17.8, 19.9, 23.2, 27.0], // 14
+          [16.7, 18.2, 20.3, 23.6, 27.4], // 15
+          [17.0, 18.5, 20.6, 23.9, 27.7], // 16
+          [17.2, 18.7, 20.8, 24.1, 27.9], // 17
+          [17.4, 18.9, 21.0, 24.3, 28.1], // 18
+        ],
+      },
+    };
+
+    // Z-scores corresponding to 3rd, 15th, 50th, 85th, 97th percentiles
+    const REF_Z = [-1.88079, -1.03643, 0, 1.03643, 1.88079];
+
+    /* =========================================================================
+       2. 數學與插值核心演算法
+    ========================================================================= */
+    // Standard Normal CDF using Abramowitz and Stegun approximation
+    function normalCDF(z) {
+      const t = 1 / (1 + 0.2316419 * Math.abs(z));
+      const d = 0.3989422804 * Math.exp((-z * z) / 2);
+      const p =
+        d *
+        t *
+        (0.31938153 +
+          t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+      return z >= 0 ? 1 - p : p;
+    }
+
+    // Linear interpolation of the 5 percentile reference values at a specific age (in years)
+    function getRefValuesAtAge(gender, metric, ageYears) {
+      const clampedAge = Math.max(0, Math.min(18, ageYears));
+      const table = GROWTH_DATA[gender][metric];
+
+      // Exact match check
+      for (let i = 0; i < GROWTH_AGES.length; i++) {
+        if (Math.abs(GROWTH_AGES[i] - clampedAge) < 1e-6) {
+          return [...table[i]];
+        }
+      }
+
+      // Find surrounding age brackets
+      let idx = 0;
+      for (let i = 0; i < GROWTH_AGES.length - 1; i++) {
+        if (clampedAge >= GROWTH_AGES[i] && clampedAge <= GROWTH_AGES[i + 1]) {
+          idx = i;
+          break;
+        }
+      }
+
+      const a0 = GROWTH_AGES[idx];
+      const a1 = GROWTH_AGES[idx + 1];
+      const ratio = (clampedAge - a0) / (a1 - a0);
+      const v0 = table[idx];
+      const v1 = table[idx + 1];
+
+      return v0.map((val, k) => val + (v1[k] - val) * ratio);
+    }
+
+    // Calculate Z-score and Percentile (PR) for a given value
+    function calculatePercentile(gender, metric, ageYears, value) {
+      const refs = getRefValuesAtAge(gender, metric, ageYears); // [p3, p15, p50, p85, p97]
+      let z = 0;
+
+      if (value <= refs[0]) {
+        const slope = (REF_Z[1] - REF_Z[0]) / (refs[1] - refs[0]);
+        z = REF_Z[0] + (value - refs[0]) * slope;
+      } else if (value >= refs[4]) {
+        const slope = (REF_Z[4] - REF_Z[3]) / (refs[4] - refs[3]);
+        z = REF_Z[4] + (value - refs[4]) * slope;
+      } else {
+        for (let i = 0; i < 4; i++) {
+          if (value >= refs[i] && value <= refs[i + 1]) {
+            const ratio = (value - refs[i]) / (refs[i + 1] - refs[i]);
+            z = REF_Z[i] + ratio * (REF_Z[i + 1] - REF_Z[i]);
+            break;
+          }
+        }
+      }
+
+      const pr = Math.max(0.1, Math.min(99.9, normalCDF(z) * 100));
+      return { pr, z, refs };
+    }
+
+    // Map Z-score to predicted 18-year-old adult height
+    function predictAdultHeight(gender, zScore) {
+      const refs18 = GROWTH_DATA[gender].height[GROWTH_AGES.length - 1];
+      if (zScore <= REF_Z[0]) {
+        const slope = (refs18[1] - refs18[0]) / (REF_Z[1] - REF_Z[0]);
+        return refs18[0] + (zScore - REF_Z[0]) * slope;
+      }
+      if (zScore >= REF_Z[4]) {
+        const slope = (refs18[4] - refs18[3]) / (REF_Z[4] - REF_Z[3]);
+        return refs18[4] + (zScore - REF_Z[4]) * slope;
+      }
+      for (let i = 0; i < 4; i++) {
+        if (zScore >= REF_Z[i] && zScore <= REF_Z[i + 1]) {
+          const ratio = (zScore - REF_Z[i]) / (REF_Z[i + 1] - REF_Z[i]);
+          return refs18[i] + ratio * (refs18[i + 1] - refs18[i]);
+        }
+      }
+      return refs18[2];
+    }
+
+    // Determine which of the 6 bands a percentile falls into:
+    // 0: <3, 1: 3-15, 2: 15-50, 3: 50-85, 4: 85-97, 5: >=97
+    function getPercentileBand(pr) {
+      if (pr < 3) return 0;
+      if (pr < 15) return 1;
+      if (pr < 50) return 2;
+      if (pr < 85) return 3;
+      if (pr < 97) return 4;
+      return 5;
+    }
+
+    function getBandLabel(band) {
+      const labels = ['< 第3百分位', '第3–15百分位', '第15–50百分位', '第50–85百分位', '第85–97百分位', '≥ 第97百分位'];
+      return labels[band] || '';
+    }
+
+    /* =========================================================================
+       3. 應用程式狀態與 DOM 元素
+    ========================================================================= */
+    const STORAGE_KEY = 'tw_growth_chart_history_v1';
+    let state = {
+      gender: 'boy',
+      activeMetric: 'height',
+      ageRange: 'auto',
+      history: [],
+      chartInstance: null,
+      lastEval: null,
+    };
+
+    const el = {
+      childName: document.getElementById('childName'),
+      btnGenderBoy: document.getElementById('btnGenderBoy'),
+      btnGenderGirl: document.getElementById('btnGenderGirl'),
+      birthDate: document.getElementById('birthDate'),
+      measureDate: document.getElementById('measureDate'),
+      heightInput: document.getElementById('heightInput'),
+      weightInput: document.getElementById('weightInput'),
+      fatherHeight: document.getElementById('fatherHeight'),
+      motherHeight: document.getElementById('motherHeight'),
+      prevDate: document.getElementById('prevDate'),
+      prevHeight: document.getElementById('prevHeight'),
+      precociousCheck: document.getElementById('precociousCheck'),
+      precociousLabel: document.getElementById('precociousLabel'),
+      ageDisplayBadge: document.getElementById('ageDisplayBadge'),
+      btnExportPDF: document.getElementById('btnExportPDF'),
+      btnExportPDFText: document.getElementById('btnExportPDFText'),
+      btnPrintPage: document.getElementById('btnPrintPage'),
+      btnLoadSample: document.getElementById('btnLoadSample'),
+      btnResetForm: document.getElementById('btnResetForm'),
+      btnAddHistory: document.getElementById('btnAddHistory'),
+      btnClearHistory: document.getElementById('btnClearHistory'),
+      historyList: document.getElementById('historyList'),
+      emptyResultState: document.getElementById('emptyResultState'),
+      resultsContainer: document.getElementById('resultsContainer'),
+      // KPI
+      resHeightPR: document.getElementById('resHeightPR'),
+      resHeightVal: document.getElementById('resHeightVal'),
+      resPredAdult: document.getElementById('resPredAdult'),
+      heightStatusPill: document.getElementById('heightStatusPill'),
+      resWeightPR: document.getElementById('resWeightPR'),
+      resWeightVal: document.getElementById('resWeightVal'),
+      resWeightZone: document.getElementById('resWeightZone'),
+      weightStatusPill: document.getElementById('weightStatusPill'),
+      resBmiPR: document.getElementById('resBmiPR'),
+      resBmiVal: document.getElementById('resBmiVal'),
+      bmiStatusPill: document.getElementById('bmiStatusPill'),
+      // Alerts
+      alertOverallIcon: document.getElementById('alertOverallIcon'),
+      alertOverallTitle: document.getElementById('alertOverallTitle'),
+      alertOverallSub: document.getElementById('alertOverallSub'),
+      velocityBadge: document.getElementById('velocityBadge'),
+      alertItemsList: document.getElementById('alertItemsList'),
+      // Target Height
+      targetHeightCenterBadge: document.getElementById('targetHeightCenterBadge'),
+      targetHeightContent: document.getElementById('targetHeightContent'),
+      thCenterVal: document.getElementById('thCenterVal'),
+      thStrictRange: document.getElementById('thStrictRange'),
+      thTannerRange: document.getElementById('thTannerRange'),
+      thChildMarker: document.getElementById('thChildMarker'),
+      thChildLabel: document.getElementById('thChildLabel'),
+      thAxisMin: document.getElementById('thAxisMin'),
+      thAxisMax: document.getElementById('thAxisMax'),
+      // Chart
+      ageRangeSelect: document.getElementById('ageRangeSelect'),
+      growthChartCanvas: document.getElementById('growthChart'),
+    };
+
+    /* =========================================================================
+       4. 工具函式（日期、年齡、Toast）
+    ========================================================================= */
+    function formatDateISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function calculateAgeYears(birthStr, targetStr) {
+      if (!birthStr || !targetStr) return null;
+      const b = new Date(birthStr + 'T00:00:00');
+      const t = new Date(targetStr + 'T00:00:00');
+      if (isNaN(b.getTime()) || isNaN(t.getTime())) return null;
+      const diffDays = (t - b) / (1000 * 60 * 60 * 24);
+      if (diffDays < 0) return -1;
+      return diffDays / 365.25;
+    }
+
+    function formatAgeReadable(ageYears) {
+      if (ageYears === null || ageYears < 0) return '日期無效';
+      if (ageYears < 2) {
+        const months = (ageYears * 12).toFixed(1);
+        return `${months} 個月`;
+      }
+      const years = Math.floor(ageYears);
+      const months = Math.round((ageYears - years) * 12);
+      if (months === 12) return `${years + 1} 歲 0 個月`;
+      return `${years} 歲 ${months} 個月`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 text-white',
+        success: 'bg-teal-700 text-white',
+        warning: 'bg-amber-600 text-white',
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 translate-y-0 opacity-100 pointer-events-auto`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    /* =========================================================================
+       5. 歷史紀錄管理（localStorage）
+    ========================================================================= */
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) state.history = parsed;
+        }
+      } catch (e) {
+        state.history = [];
+      }
+      renderHistoryList();
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      if (!state.history.length) {
+        el.btnClearHistory.classList.add('hidden');
+        el.historyList.innerHTML = `
+          <p class="text-xs text-slate-400 text-center py-3 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            尚無儲存的歷史紀錄，點擊上方按鈕即可加入
+          </p>`;
+        return;
+      }
+
+      el.btnClearHistory.classList.remove('hidden');
+      const sorted = [...state.history].sort((a, b) => a.date.localeCompare(b.date));
+      el.historyList.innerHTML = sorted
+        .map((item) => {
+          const ageText = el.birthDate.value
+            ? formatAgeReadable(calculateAgeYears(el.birthDate.value, item.date))
+            : '';
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+              <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                <span class="font-semibold text-slate-700">${item.date}</span>
+                ${ageText ? `<span class="text-teal-700 font-medium">(${ageText})</span>` : ''}
+                <span class="text-slate-600">身高 <b>${item.height}</b> cm</span>
+                <span class="text-slate-600">體重 <b>${item.weight}</b> kg</span>
+              </div>
+              <button type="button" onclick="deleteHistoryItem('${item.id}')"
+                class="text-slate-400 hover:text-rose-500 p-1 rounded-lg transition cursor-pointer" title="刪除此筆紀錄">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>`;
+        })
+        .join('');
+    }
+
+    window.deleteHistoryItem = function (id) {
+      state.history = state.history.filter((item) => item.id !== id);
+      saveHistory();
+      updateAll();
+      showToast('已刪除該筆歷史紀錄', 'info');
+    };
+
+    /* =========================================================================
+       6. 核心評估與警訊引擎
+    ========================================================================= */
+    function updateGenderUI() {
+      const isBoy = state.gender === 'boy';
+      if (isBoy) {
+        el.btnGenderBoy.className =
+          'gender-btn flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 font-semibold text-sm transition cursor-pointer border-sky-500 bg-sky-50 text-sky-700';
+        el.btnGenderGirl.className =
+          'gender-btn flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 font-semibold text-sm transition cursor-pointer border-slate-200 bg-white text-slate-500 hover:bg-slate-50';
+        el.precociousLabel.textContent = '男生 9 歲前是否已出現睪丸變大或其他第二性徵？';
+      } else {
+        el.btnGenderGirl.className =
+          'gender-btn flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 font-semibold text-sm transition cursor-pointer border-rose-400 bg-rose-50 text-rose-700';
+        el.btnGenderBoy.className =
+          'gender-btn flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border-2 font-semibold text-sm transition cursor-pointer border-slate-200 bg-white text-slate-500 hover:bg-slate-50';
+        el.precociousLabel.textContent = '女生 8 歲前是否已出現胸部發育或其他第二性徵？';
+      }
+    }
+
+    function updateAll() {
+      const birthStr = el.birthDate.value;
+      const measureStr = el.measureDate.value || formatDateISO(new Date());
+      const ageYears = calculateAgeYears(birthStr, measureStr);
+
+      if (ageYears === null) {
+        el.ageDisplayBadge.textContent = '請輸入出生日期';
+      } else if (ageYears < 0) {
+        el.ageDisplayBadge.textContent = '測量日期不可早於出生日期';
+      } else if (ageYears > 18) {
+        el.ageDisplayBadge.textContent = `${formatAgeReadable(ageYears)}（以 18 歲標準計算）`;
+      } else {
+        el.ageDisplayBadge.textContent = `目前年齡：${formatAgeReadable(ageYears)}`;
+      }
+
+      const height = parseFloat(el.heightInput.value);
+      const weight = parseFloat(el.weightInput.value);
+      const fatherH = parseFloat(el.fatherHeight.value);
+      const motherH = parseFloat(el.motherHeight.value);
+      const prevDateStr = el.prevDate.value;
+      const prevH = parseFloat(el.prevHeight.value);
+
+      // Calculate Target Height even if child data is incomplete
+      let targetHeight = null;
+      if (!isNaN(fatherH) && !isNaN(motherH) && fatherH > 100 && motherH > 100) {
+        targetHeight =
+          state.gender === 'boy' ? (fatherH + motherH + 13) / 2 : (fatherH + motherH - 13) / 2;
+      }
+
+      const hasValidChild =
+        ageYears !== null && ageYears >= 0 && !isNaN(height) && height > 20 && !isNaN(weight) && weight > 0.5;
+
+      if (!hasValidChild) {
+        state.lastEval = null;
+        el.emptyResultState.classList.remove('hidden');
+        el.resultsContainer.classList.add('hidden');
+        renderChart(null, targetHeight);
+        return;
+      }
+
+      el.emptyResultState.classList.add('hidden');
+      el.resultsContainer.classList.remove('hidden');
+
+      const evalAge = Math.min(18, ageYears);
+      const bmi = weight / ((height / 100) * (height / 100));
+
+      const hRes = calculatePercentile(state.gender, 'height', evalAge, height);
+      const wRes = calculatePercentile(state.gender, 'weight', evalAge, weight);
+      const bRes = calculatePercentile(state.gender, 'bmi', evalAge, bmi);
+      const predAdultH = predictAdultHeight(state.gender, hRes.z);
+
+      // Update KPI Cards
+      el.resHeightPR.textContent = hRes.pr.toFixed(1);
+      el.resHeightVal.textContent = `${height.toFixed(1)} cm`;
+      el.resPredAdult.textContent = `預估成人 ${predAdultH.toFixed(1)} cm`;
+
+      if (hRes.pr <= 3) {
+        el.heightStatusPill.textContent = '低於第 3 百分位';
+        el.heightStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
+      } else if (hRes.pr >= 97) {
+        el.heightStatusPill.textContent = '高於第 97 百分位';
+        el.heightStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+      } else {
+        el.heightStatusPill.textContent = '一般參考範圍';
+        el.heightStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+      }
+
+      el.resWeightPR.textContent = wRes.pr.toFixed(1);
+      el.resWeightVal.textContent = `${weight.toFixed(1)} kg`;
+      el.resWeightZone.textContent = getBandLabel(getPercentileBand(wRes.pr));
+      if (wRes.pr <= 3 || wRes.pr >= 97) {
+        el.weightStatusPill.textContent = wRes.pr <= 3 ? '偏低 (≤3rd)' : '偏高 (≥97th)';
+        el.weightStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+      } else {
+        el.weightStatusPill.textContent = '一般參考範圍';
+        el.weightStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+      }
+
+      el.resBmiPR.textContent = bRes.pr.toFixed(1);
+      el.resBmiVal.textContent = `BMI ${bmi.toFixed(1)}`;
+      if (bRes.pr < 5) {
+        el.bmiStatusPill.textContent = '過輕 (<5th)';
+        el.bmiStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700';
+      } else if (bRes.pr < 85) {
+        el.bmiStatusPill.textContent = '正常 (5th–85th)';
+        el.bmiStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+      } else if (bRes.pr < 95) {
+        el.bmiStatusPill.textContent = '過重 (85th–95th)';
+        el.bmiStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+      } else {
+        el.bmiStatusPill.textContent = '肥胖 (≥95th)';
+        el.bmiStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700';
+      }
+
+      // Target Height UI
+      if (targetHeight !== null) {
+        const strictLow = targetHeight - 6.5;
+        const strictHigh = targetHeight + 6.5;
+        const tannerLow = targetHeight - 8.5;
+        const tannerHigh = targetHeight + 8.5;
+
+        el.targetHeightCenterBadge.textContent = `中心值 ${targetHeight.toFixed(1)} cm`;
+        el.targetHeightContent.classList.remove('hidden');
+        el.thCenterVal.textContent = `${targetHeight.toFixed(1)} cm`;
+        el.thStrictRange.textContent = `${strictLow.toFixed(1)} ~ ${strictHigh.toFixed(1)} cm`;
+        el.thTannerRange.textContent = `${tannerLow.toFixed(1)} ~ ${tannerHigh.toFixed(1)} cm`;
+        el.thAxisMin.textContent = `${tannerLow.toFixed(1)} cm (-8.5)`;
+        el.thAxisMax.textContent = `${tannerHigh.toFixed(1)} cm (+8.5)`;
+
+        // Position child marker on [tannerLow, tannerHigh] scale
+        const pct = Math.max(0, Math.min(100, ((predAdultH - tannerLow) / (tannerHigh - tannerLow)) * 100));
+        el.thChildMarker.style.left = `${pct}%`;
+        el.thChildLabel.textContent = `預估 ${predAdultH.toFixed(1)} cm`;
+      } else {
+        el.targetHeightCenterBadge.textContent = '請輸入父母身高';
+        el.targetHeightContent.classList.add('hidden');
+      }
+
+      // =========================================================================
+      // 智慧長高警訊與生長速度偵測引擎
+      // =========================================================================
+      const alerts = []; // { level: 'danger'|'warning'|'info', title, desc }
+
+      // 1. 性早熟警訊（最高優先）
+      if (el.precociousCheck.checked) {
+        alerts.push({
+          level: 'danger',
+          title: '性早熟警訊：建議儘速帶給兒科醫師評估，不要等',
+          desc:
+            state.gender === 'girl'
+              ? '女生 8 歲前出現胸部發育屬於性早熟重要徵兆，可能導致骨齡超前與生長板提早癒合，影響最終成人身高。'
+              : '男生 9 歲前出現睪丸變大屬於性早熟重要徵兆，建議盡快安排兒科內分泌專科檢查。',
+        });
+      }
+
+      // 2. 身高百分位異常
+      if (hRes.pr <= 3) {
+        alerts.push({
+          level: 'warning',
+          title: `身高低於第 3 百分位（目前 PR ${hRes.pr.toFixed(1)}）`,
+          desc: '身高落在一般參考範圍（第 3–97 百分位）以下，建議請兒科醫師進一步評估生長狀況與原因。',
+        });
+      } else if (hRes.pr >= 97) {
+        alerts.push({
+          level: 'warning',
+          title: `身高高於第 97 百分位（目前 PR ${hRes.pr.toFixed(1)}）`,
+          desc: '身高超過第 97 百分位，若伴隨快速抽高或第二性徵提早出現，建議請兒科醫師評估。',
+        });
+      }
+
+      // 3. 生長速度與區間跨越（使用前次測量欄位）
+      el.velocityBadge.classList.add('hidden');
+      if (prevDateStr && !isNaN(prevH) && prevH > 20) {
+        const prevAge = calculateAgeYears(birthStr, prevDateStr);
+        if (prevAge !== null && prevAge >= 0 && prevAge < ageYears) {
+          const intervalYears = ageYears - prevAge;
+          const intervalMonths = intervalYears * 12;
+          const deltaH = height - prevH;
+          const annualVelocity = deltaH / intervalYears;
+
+          el.velocityBadge.classList.remove('hidden');
+          el.velocityBadge.textContent = `年成長 ${annualVelocity.toFixed(1)} cm/年`;
+
+          if (intervalMonths < 6) {
+            alerts.push({
+              level: 'info',
+              title: `兩次測量間隔僅 ${intervalMonths.toFixed(1)} 個月`,
+              desc: '計算生長速度建議至少間隔半年（6 個月）以上，目前推算之年成長率僅供參考。',
+            });
+          } else {
+            // Check slow velocity by age bracket
+            let slowThreshold = null;
+            let ageBracketLabel = '';
+            if (ageYears >= 2 && ageYears < 4) {
+              slowThreshold = 5.5;
+              ageBracketLabel = '2–4 歲';
+            } else if (ageYears >= 4 && ageYears < 6) {
+              slowThreshold = 5.0;
+              ageBracketLabel = '4–6 歲';
+            } else if (ageYears >= 6 && ageYears < 11) {
+              slowThreshold = state.gender === 'boy' ? 4.0 : 4.5;
+              ageBracketLabel = `6 歲至青春期前（${state.gender === 'boy' ? '男生' : '女生'}）`;
+            }
+
+            if (slowThreshold !== null && annualVelocity < slowThreshold) {
+              alerts.push({
+                level: 'warning',
+                title: `生長速度偏慢（約 ${annualVelocity.toFixed(1)} cm/年）`,
+                desc: `${ageBracketLabel}一般建議年成長至少 ${slowThreshold} cm/年，目前數值偏低，建議請兒科醫師評估。`,
+              });
+            }
+          }
+
+          // Check percentile band crossing
+          const prevRes = calculatePercentile(state.gender, 'height', Math.min(18, prevAge), prevH);
+          const prevBand = getPercentileBand(prevRes.pr);
+          const currBand = getPercentileBand(hRes.pr);
+          const bandDiff = currBand - prevBand;
+
+          if (ageYears >= 2 && bandDiff <= -1) {
+            alerts.push({
+              level: 'warning',
+              title: `身高曲線往下掉落 ${Math.abs(bandDiff)} 個區間`,
+              desc: `從前次 ${getBandLabel(prevBand)}（PR ${prevRes.pr.toFixed(1)}）滑落至 ${getBandLabel(currBand)}（PR ${hRes.pr.toFixed(1)}）。2 歲以後往下掉 1 個（含）以上區間，建議請兒科醫師評估。`,
+            });
+          } else if (ageYears < 2 && bandDiff <= -2) {
+            alerts.push({
+              level: 'warning',
+              title: `身高曲線往下掉落 ${Math.abs(bandDiff)} 個區間`,
+              desc: `2 歲以前從 ${getBandLabel(prevBand)} 滑落至 ${getBandLabel(currBand)}（掉落 2 個以上區間），建議請兒科醫師追蹤評估。`,
+            });
+          } else if (ageYears >= 5 && ageYears < 11 && bandDiff >= 1) {
+            alerts.push({
+              level: 'warning',
+              title: `5 歲以後身高曲線往上跨越 ${bandDiff} 個區間`,
+              desc: `從 ${getBandLabel(prevBand)} 上升至 ${getBandLabel(currBand)}。青春期前若突然加速抽高，建議留意性早熟可能並請醫師評估。`,
+            });
+          }
+        }
+      }
+
+      // 4. BMI 過高
+      if (bRes.pr >= 95) {
+        alerts.push({
+          level: 'warning',
+          title: `BMI 落在肥胖範圍（BMI ${bmi.toFixed(1)}，PR ${bRes.pr.toFixed(1)}）`,
+          desc: 'BMI 達第 95 百分位以上，建議調整飲食與規律運動，並可諮詢兒科醫師或營養師（肥胖亦可能影響青春期發育時程）。',
+        });
+      } else if (bRes.pr >= 85) {
+        alerts.push({
+          level: 'warning',
+          title: `BMI 落在過重範圍（BMI ${bmi.toFixed(1)}，PR ${bRes.pr.toFixed(1)}）`,
+          desc: 'BMI 達第 85 百分位以上，建議多留意日常飲食均衡與活動量，持續追蹤體位變化。',
+        });
+      }
+
+      // 5. 超出父母遺傳提醒範圍 (±6.5 cm)
+      if (targetHeight !== null) {
+        const diffFromTarget = predAdultH - targetHeight;
+        if (Math.abs(diffFromTarget) > 6.5) {
+          const dirText = diffFromTarget < 0 ? '低於' : '高於';
+          alerts.push({
+            level: 'warning',
+            title: `預估成人身高${dirText}父母遺傳提醒範圍`,
+            desc: `依目前 PR 預估成人身高為 ${predAdultH.toFixed(1)} cm，超出父母遺傳目標 ±6.5 cm 範圍（${(targetHeight - 6.5).toFixed(1)} ~ ${(targetHeight + 6.5).toFixed(1)} cm），建議進一步請兒科醫師評估。`,
+          });
+        }
+      }
+
+      // Render Overall Alert Header & Items
+      const hasDanger = alerts.some((a) => a.level === 'danger');
+      const hasWarning = alerts.some((a) => a.level === 'warning');
+
+      if (hasDanger) {
+        el.alertOverallIcon.className = 'w-9 h-9 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0';
+        el.alertOverallIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`;
+        el.alertOverallTitle.textContent = '偵測到重要警訊：建議盡速就醫評估';
+        el.alertOverallTitle.className = 'text-base font-bold text-rose-700';
+        el.alertOverallSub.textContent = '請盡速帶孩子至兒科或兒童內分泌科進一步檢查';
+      } else if (hasWarning) {
+        el.alertOverallIcon.className = 'w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0';
+        el.alertOverallIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M12 3a9 9 0 110 18 9 9 0 010-18z"/></svg>`;
+        el.alertOverallTitle.textContent = '建議進一步請兒科醫師評估';
+        el.alertOverallTitle.className = 'text-base font-bold text-amber-800';
+        el.alertOverallSub.textContent = '系統偵測到以下需留意的生長指標，建議定期追蹤或諮詢醫師';
+      } else {
+        el.alertOverallIcon.className = 'w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+        el.alertOverallIcon.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+        el.alertOverallTitle.textContent = '目前生長穩定';
+        el.alertOverallTitle.className = 'text-base font-bold text-emerald-800';
+        el.alertOverallSub.textContent = '各項指標皆在一般參考範圍內，請繼續沿著自己的曲線穩定成長';
+      }
+
+      el.alertItemsList.innerHTML = alerts
+        .map((item) => {
+          const styles = {
+            danger: 'bg-rose-50 border-rose-200 text-rose-900',
+            warning: 'bg-amber-50/80 border-amber-200 text-amber-900',
+            info: 'bg-sky-50 border-sky-200 text-sky-900',
+          };
+          const icons = {
+            danger: '🚨',
+            warning: '⚠️',
+            info: 'ℹ️',
+          };
+          return `
+            <div class="p-3 rounded-xl border ${styles[item.level] || styles.info} text-xs sm:text-sm space-y-1">
+              <div class="font-bold flex items-center gap-1.5">
+                <span>${icons[item.level] || 'ℹ️'}</span>
+                <span>${item.title}</span>
+              </div>
+              <p class="opacity-90 leading-relaxed pl-5">${item.desc}</p>
+            </div>`;
+        })
+        .join('');
+
+      // Save evaluation snapshot for PDF export
+      state.lastEval = {
+        name: (el.childName.value || '').trim() || '寶貝',
+        genderText: state.gender === 'boy' ? '男生' : '女生',
+        birthStr,
+        measureStr,
+        ageReadable: formatAgeReadable(ageYears),
+        height,
+        heightPR: hRes.pr,
+        weight,
+        weightPR: wRes.pr,
+        bmi,
+        bmiPR: bRes.pr,
+        bmiStatusText: el.bmiStatusPill.textContent,
+        predAdultH,
+        fatherH: !isNaN(fatherH) ? fatherH : null,
+        motherH: !isNaN(motherH) ? motherH : null,
+        targetHeight,
+        velocityText: el.velocityBadge.classList.contains('hidden') ? null : el.velocityBadge.textContent,
+        overallTitle: el.alertOverallTitle.textContent,
+        alerts,
+      };
+
+      // Render Chart
+      renderChart(
+        {
+          age: evalAge,
+          height,
+          weight,
+          bmi,
+          date: measureStr,
+        },
+        targetHeight
+      );
+    }
+
+    /* =========================================================================
+       7. 互動式生長曲線圖表（Chart.js）
+    ========================================================================= */
+    // Custom plugin to draw Target Height (±6.5 cm) vertical range on the right of age 18
+    const targetHeightPlugin = {
+      id: 'targetHeightRange',
+      afterDatasetsDraw(chart, args, pluginOptions) {
+        if (!pluginOptions || !pluginOptions.enabled || pluginOptions.center === null) return;
+        const { ctx, scales } = chart;
+        const xScale = scales.x;
+        const yScale = scales.y;
+
+        // Only draw if age 18 is within or near the visible X range
+        if (xScale.max < 17.5) return;
+
+        const xPos = xScale.getPixelForValue(18.35);
+        const yCenter = yScale.getPixelForValue(pluginOptions.center);
+        const yTop = yScale.getPixelForValue(pluginOptions.center + 6.5);
+        const yBottom = yScale.getPixelForValue(pluginOptions.center - 6.5);
+
+        ctx.save();
+        // Vertical bar
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(xPos, yTop);
+        ctx.lineTo(xPos, yBottom);
+        ctx.stroke();
+
+        // Caps
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(xPos - 5, yTop);
+        ctx.lineTo(xPos + 5, yTop);
+        ctx.moveTo(xPos - 5, yBottom);
+        ctx.lineTo(xPos + 5, yBottom);
+        ctx.stroke();
+
+        // Center dot
+        ctx.fillStyle = '#4f46e5';
+        ctx.beginPath();
+        ctx.arc(xPos, yCenter, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = '#4338ca';
+        ctx.font = '600 10px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('遺傳目標', xPos, yTop - 8);
+        ctx.restore();
+      },
+    };
+
+    function renderChart(currentPoint, targetHeight) {
+      const gender = state.gender;
+      const metric = state.activeMetric;
+      const table = GROWTH_DATA[gender][metric];
+
+      // Determine X-axis range
+      let xMin = 0;
+      let xMax = 18.8;
+      if (state.ageRange === '0-2') {
+        xMin = 0;
+        xMax = 2;
+      } else if (state.ageRange === '0-5') {
+        xMin = 0;
+        xMax = 5;
+      } else if (state.ageRange === '2-18') {
+        xMin = 2;
+        xMax = 18.8;
+      } else if (state.ageRange === 'auto' && currentPoint) {
+        if (currentPoint.age <= 2) {
+          xMin = 0;
+          xMax = 2;
+        } else if (currentPoint.age <= 4.5) {
+          xMin = 0;
+          xMax = 5;
+        } else {
+          xMin = 2;
+          xMax = 18.8;
+        }
+      }
+
+      const percentileNames = ['第 3 百分位', '第 15 百分位', '第 50 百分位', '第 85 百分位', '第 97 百分位'];
+      const lineColors = [
+        'rgba(244, 63, 94, 0.55)',   // 3rd
+        'rgba(245, 158, 11, 0.55)',  // 15th
+        'rgba(13, 148, 136, 0.85)',  // 50th
+        'rgba(245, 158, 11, 0.55)',  // 85th
+        'rgba(244, 63, 94, 0.55)',   // 97th
+      ];
+
+      const datasets = [];
+      for (let p = 0; p < 5; p++) {
+        datasets.push({
+          label: percentileNames[p],
+          data: GROWTH_AGES.map((age, idx) => ({ x: age, y: table[idx][p] })),
+          borderColor: lineColors[p],
+          borderWidth: p === 2 ? 2.5 : 1.5,
+          borderDash: p === 0 || p === 4 ? [5, 4] : [],
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.35,
+          fill: p === 4 ? '-4' : false,
+          backgroundColor: p === 4 ? 'rgba(20, 184, 166, 0.06)' : 'transparent',
+        });
+      }
+
+      // Build Child History Points
+      const birthStr = el.birthDate.value;
+      const historyPoints = [];
+      if (birthStr && state.history.length) {
+        state.history.forEach((item) => {
+          const a = calculateAgeYears(birthStr, item.date);
+          if (a !== null && a >= 0 && a <= 18) {
+            const val =
+              metric === 'height'
+                ? item.height
+                : metric === 'weight'
+                ? item.weight
+                : item.weight / ((item.height / 100) * (item.height / 100));
+            historyPoints.push({ x: Number(a.toFixed(2)), y: Number(val.toFixed(1)), date: item.date });
+          }
+        });
+        historyPoints.sort((a, b) => a.x - b.x);
+      }
+
+      // Combine history + current for a smooth trajectory line
+      const allChildPoints = [...historyPoints];
+      if (currentPoint) {
+        const currVal = currentPoint[metric];
+        const exists = allChildPoints.some((pt) => Math.abs(pt.x - currentPoint.age) < 0.02);
+        if (!exists) {
+          allChildPoints.push({
+            x: Number(currentPoint.age.toFixed(2)),
+            y: Number(currVal.toFixed(1)),
+            date: currentPoint.date,
+          });
+          allChildPoints.sort((a, b) => a.x - b.x);
+        }
+      }
+
+      if (allChildPoints.length) {
+        datasets.push({
+          label: '成長軌跡（歷史紀錄）',
+          data: allChildPoints,
+          borderColor: '#0f766e',
+          backgroundColor: '#0d9488',
+          borderWidth: 2.5,
+          pointRadius: 4.5,
+          pointHoverRadius: 7,
+          tension: 0.15,
+          showLine: true,
+        });
+      }
+
+      if (currentPoint) {
+        datasets.push({
+          label: '本次測量',
+          data: [{ x: Number(currentPoint.age.toFixed(2)), y: Number(currentPoint[metric].toFixed(1)), date: currentPoint.date }],
+          borderColor: '#ffffff',
+          backgroundColor: '#f43f5e',
+          borderWidth: 2.5,
+          pointRadius: 7,
+          pointHoverRadius: 9,
+          showLine: false,
+        });
+      }
+
+      const yUnit = metric === 'height' ? '身高 (cm)' : metric === 'weight' ? '體重 (kg)' : 'BMI (kg/m²)';
+
+      if (state.chartInstance) {
+        state.chartInstance.destroy();
+      }
+
+      state.chartInstance = new Chart(el.growthChartCanvas, {
+        type: 'scatter',
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'nearest',
+            intersect: false,
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                usePointStyle: true,
+                boxWidth: 8,
+                font: { family: '"Noto Sans TC", sans-serif', size: 11 },
+                filter: (item) => !item.text.includes('本次測量'),
+              },
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.92)',
+              titleFont: { family: '"Noto Sans TC", sans-serif', size: 12 },
+              bodyFont: { family: '"Noto Sans TC", sans-serif', size: 12 },
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                label(ctx) {
+                  const pt = ctx.raw;
+                  const ageStr = formatAgeReadable(pt.x);
+                  const unit = metric === 'height' ? 'cm' : metric === 'weight' ? 'kg' : 'kg/m²';
+                  return `${ctx.dataset.label}：${pt.y} ${unit}（${ageStr}）`;
+                },
+              },
+            },
+            targetHeightRange: {
+              enabled: metric === 'height' && targetHeight !== null,
+              center: targetHeight,
+            },
+          },
+          scales: {
+            x: {
+              type: 'linear',
+              min: xMin,
+              max: xMax,
+              title: {
+                display: true,
+                text: '年齡（歲）',
+                font: { family: '"Noto Sans TC", sans-serif', size: 12, weight: '600' },
+                color: '#475569',
+              },
+              ticks: {
+                stepSize: xMax <= 5 ? 0.5 : 1,
+                callback: (val) => (val <= 18 ? `${val}` : ''),
+              },
+              grid: { color: 'rgba(226, 232, 240, 0.7)' },
+            },
+            y: {
+              title: {
+                display: true,
+                text: yUnit,
+                font: { family: '"Noto Sans TC", sans-serif', size: 12, weight: '600' },
+                color: '#475569',
+              },
+              grid: { color: 'rgba(226, 232, 240, 0.7)' },
+            },
+          },
+        },
+        plugins: [targetHeightPlugin],
+      });
+    }
+
+    /* =========================================================================
+       8. 匯出 PDF 報告功能（html2pdf.js）
+    ========================================================================= */
+    async function exportPDFReport() {
+      if (!state.lastEval) {
+        showToast('請先輸入孩子的基本資料與身高體重，再匯出 PDF 報告', 'warning');
+        return;
+      }
+      if (typeof html2pdf === 'undefined') {
+        showToast('PDF 元件載入中，請稍候再試或使用友善列印', 'warning');
+        return;
+      }
+
+      const d = state.lastEval;
+      el.btnExportPDF.disabled = true;
+      el.btnExportPDFText.textContent = '產出 PDF 中...';
+
+      try {
+        const todayStr = formatDateISO(new Date());
+        document.getElementById('pdfReportDate').textContent = `產出日期：${todayStr}`;
+        document.getElementById('pdfName').textContent = d.name;
+        document.getElementById('pdfGender').textContent = d.genderText;
+        document.getElementById('pdfBirthDate').textContent = d.birthStr;
+        document.getElementById('pdfMeasureAge').textContent = `${d.measureStr}（${d.ageReadable}）`;
+        document.getElementById('pdfHeight').textContent = `${d.height.toFixed(1)} cm（PR ${d.heightPR.toFixed(1)}）`;
+        document.getElementById('pdfPredAdult').textContent = `${d.predAdultH.toFixed(1)} cm`;
+        document.getElementById('pdfWeight').textContent = `${d.weight.toFixed(1)} kg（PR ${d.weightPR.toFixed(1)}）`;
+        document.getElementById('pdfBmi').textContent = `${d.bmi.toFixed(1)} kg/m²（PR ${d.bmiPR.toFixed(1)}｜${d.bmiStatusText}）`;
+
+        // Target Height Box
+        const thBox = document.getElementById('pdfTargetHeightBox');
+        if (d.targetHeight !== null) {
+          const sLow = (d.targetHeight - 6.5).toFixed(1);
+          const sHigh = (d.targetHeight + 6.5).toFixed(1);
+          const tLow = (d.targetHeight - 8.5).toFixed(1);
+          const tHigh = (d.targetHeight + 8.5).toFixed(1);
+          const inStrict = Math.abs(d.predAdultH - d.targetHeight) <= 6.5;
+          const statusHtml = inStrict
+            ? '<span style="color:#0f766e;font-weight:700;">✔ 預估成人身高落於父母遺傳提早提醒範圍（±6.5 cm）內</span>'
+            : '<span style="color:#b45309;font-weight:700;">⚠ 預估成人身高超出父母遺傳提早提醒範圍（±6.5 cm），建議兒科醫師評估</span>';
+          thBox.innerHTML = `
+            <div>父親身高：<strong>${d.fatherH} cm</strong> ｜ 母親身高：<strong>${d.motherH} cm</strong></div>
+            <div style="margin-top:4px;">遺傳目標中心值：<strong>${d.targetHeight.toFixed(1)} cm</strong> ｜ 提早提醒範圍（±6.5 cm）：<strong>${sLow} ~ ${sHigh} cm</strong> ｜ 文獻合理範圍（Tanner ±8.5 cm）：${tLow} ~ ${tHigh} cm</div>
+            <div style="margin-top:4px;">${statusHtml}</div>
+          `;
+        } else {
+          thBox.textContent = '未輸入父母身高，若需估算遺傳目標範圍請於表單補填父母身高。';
+        }
+
+        // Alerts Box
+        const alertsBox = document.getElementById('pdfAlertsBox');
+        let alertsHtml = `<div style="font-weight:700;margin-bottom:6px;color:#0f172a;">綜合評估：${d.overallTitle}${d.velocityText ? `（${d.velocityText}）` : ''}</div>`;
+        if (d.alerts.length === 0) {
+          alertsHtml += `<div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:8px 12px;border-radius:6px;">各項指標皆在一般參考範圍內，請持續沿著自己的曲線穩定成長。</div>`;
+        } else {
+          alertsHtml += d.alerts
+            .map((a) => {
+              const bg = a.level === 'danger' ? '#fff1f2' : a.level === 'warning' ? '#fffbeb' : '#f0f9ff';
+              const bd = a.level === 'danger' ? '#fecdd3' : a.level === 'warning' ? '#fde68a' : '#bae6fd';
+              const tx = a.level === 'danger' ? '#9f1239' : a.level === 'warning' ? '#92400e' : '#075985';
+              return `<div style="background:${bg};border:1px solid ${bd};color:${tx};padding:7px 10px;border-radius:6px;margin-bottom:5px;">
+                <div style="font-weight:700;">• ${a.title}</div>
+                <div style="font-size:11px;margin-top:2px;">${a.desc}</div>
+              </div>`;
+            })
+            .join('');
+        }
+        alertsBox.innerHTML = alertsHtml;
+
+        // Chart Snapshot
+        const metricLabel = state.activeMetric === 'height' ? '身高曲線' : state.activeMetric === 'weight' ? '體重曲線' : 'BMI 曲線';
+        document.getElementById('pdfChartTitle').textContent = `四、台灣兒童生長曲線圖（${d.genderText}｜${metricLabel}）`;
+        if (state.chartInstance) {
+          document.getElementById('pdfChartImg').src = state.chartInstance.toBase64Image('image/png', 1.0);
+        }
+
+        const pdfEl = document.getElementById('pdfReportContent');
+        const opt = {
+          margin: 0,
+          filename: `兒童生長評估報告_${todayStr}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        };
+
+        await html2pdf().set(opt).from(pdfEl).save();
+        showToast('PDF 報告已成功產出並下載', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('匯出 PDF 時發生錯誤，請改用「友善列印」另存 PDF', 'warning');
+      } finally {
+        el.btnExportPDF.disabled = false;
+        el.btnExportPDFText.textContent = '匯出 PDF 報告';
+      }
+    }
+
+    /* =========================================================================
+       9. 事件監聽與初始化
+    ========================================================================= */
+    function initEvents() {
+      // Export PDF & Print
+      el.btnExportPDF.addEventListener('click', exportPDFReport);
+      el.btnPrintPage.addEventListener('click', () => window.print());
+
+      // Gender buttons
+      [el.btnGenderBoy, el.btnGenderGirl].forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.gender = btn.dataset.gender;
+          updateGenderUI();
+          updateAll();
+        });
+      });
+
+      // Live calculation on any input change
+      [
+        el.childName,
+        el.birthDate,
+        el.measureDate,
+        el.heightInput,
+        el.weightInput,
+        el.fatherHeight,
+        el.motherHeight,
+        el.prevDate,
+        el.prevHeight,
+        el.precociousCheck,
+      ].forEach((input) => {
+        input.addEventListener('input', () => {
+          renderHistoryList();
+          updateAll();
+        });
+        input.addEventListener('change', () => {
+          renderHistoryList();
+          updateAll();
+        });
+      });
+
+      // Chart metric tabs
+      document.querySelectorAll('.metric-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.activeMetric = tab.dataset.metric;
+          document.querySelectorAll('.metric-tab').forEach((t) => {
+            t.className =
+              'metric-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-600 hover:text-slate-800';
+          });
+          tab.className =
+            'metric-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-white text-teal-700 shadow-sm';
+          updateAll();
+        });
+      });
+
+      // Age range select
+      el.ageRangeSelect.addEventListener('change', () => {
+        state.ageRange = el.ageRangeSelect.value;
+        updateAll();
+      });
+
+      // Add to history
+      el.btnAddHistory.addEventListener('click', () => {
+        const date = el.measureDate.value || formatDateISO(new Date());
+        const height = parseFloat(el.heightInput.value);
+        const weight = parseFloat(el.weightInput.value);
+        if (isNaN(height) || isNaN(weight) || height <= 20 || weight <= 0.5) {
+          showToast('請先輸入有效的身高與體重再加入紀錄', 'warning');
+          return;
+        }
+        state.history.push({
+          id: String(Date.now()),
+          date,
+          height,
+          weight,
+        });
+        saveHistory();
+        updateAll();
+        showToast('已加入歷史紀錄並更新曲線圖', 'success');
+      });
+
+      // Clear history
+      el.btnClearHistory.addEventListener('click', () => {
+        state.history = [];
+        saveHistory();
+        updateAll();
+        showToast('已清空所有歷史紀錄', 'info');
+      });
+
+      // Load Sample Data
+      el.btnLoadSample.addEventListener('click', () => {
+        const today = new Date();
+        const birth = new Date(today.getFullYear() - 5, today.getMonth() - 3, today.getDate());
+        const prev = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
+        const hist1 = new Date(today.getFullYear() - 3, today.getMonth(), today.getDate());
+        const hist2 = new Date(today.getFullYear() - 2, today.getMonth(), today.getDate());
+
+        state.gender = 'boy';
+        updateGenderUI();
+        el.childName.value = '小宇';
+        el.birthDate.value = formatDateISO(birth);
+        el.measureDate.value = formatDateISO(today);
+        el.heightInput.value = '112.5';
+        el.weightInput.value = '19.4';
+        el.fatherHeight.value = '175';
+        el.motherHeight.value = '162';
+        el.prevDate.value = formatDateISO(prev);
+        el.prevHeight.value = '106.2';
+        el.precociousCheck.checked = false;
+
+        state.history = [
+          { id: 's1', date: formatDateISO(hist1), height: 90.2, weight: 12.8 },
+          { id: 's2', date: formatDateISO(hist2), height: 98.5, weight: 15.1 },
+          { id: 's3', date: formatDateISO(prev), height: 106.2, weight: 17.3 },
+        ];
+        saveHistory();
+        updateAll();
+        showToast('已載入 5 歲男生範例資料與 3 筆成長紀錄', 'success');
+      });
+
+      // Reset form
+      el.btnResetForm.addEventListener('click', () => {
+        el.childName.value = '';
+        el.birthDate.value = '';
+        el.measureDate.value = formatDateISO(new Date());
+        el.heightInput.value = '';
+        el.weightInput.value = '';
+        el.fatherHeight.value = '';
+        el.motherHeight.value = '';
+        el.prevDate.value = '';
+        el.prevHeight.value = '';
+        el.precociousCheck.checked = false;
+        updateAll();
+        showToast('已清除表單欄位', 'info');
+      });
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      el.measureDate.value = formatDateISO(new Date());
+      updateGenderUI();
+      loadHistory();
+      initEvents();
+      updateAll();
+    });
+  </script>
+</body>
+</html>
